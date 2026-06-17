@@ -3,24 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>肯佳企業 - Brinno TLC 縮時相機模擬器 (穩定版)</title>
+    <title>肯佳企業 - Brinno 縮時相機工程模擬器 (真實光學引擎版)</title>
     
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- React & ReactDOM (UMD 穩定版) -->
+    <!-- Tailwind 自訂：維持 1.5 倍高清晰字級 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontSize: {
+                        'xs': ['1.125rem', { lineHeight: '1.5rem' }],     
+                        'sm': ['1.3125rem', { lineHeight: '1.75rem' }],   
+                        'base': ['1.5rem', { lineHeight: '2rem' }],       
+                        'lg': ['1.6875rem', { lineHeight: '2.25rem' }],   
+                        'xl': ['1.875rem', { lineHeight: '2.5rem' }],     
+                        '2xl': ['2.25rem', { lineHeight: '2.75rem' }],    
+                    }
+                }
+            }
+        }
+    </script>
+
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    
-    <!-- Babel (用於在瀏覽器直接解析 JSX) -->
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-    <!-- 強制 Babel 使用傳統的 Classic Runtime，徹底解決 react/jsx-runtime 模組錯誤 -->
     <script>
         Babel.registerPreset('react-classic', {
-            presets: [
-                [Babel.availablePresets['react'], { runtime: 'classic' }]
-            ]
+            presets: [[Babel.availablePresets['react'], { runtime: 'classic' }]]
         });
     </script>
 
@@ -30,16 +41,16 @@
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: #262626; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #525252; border-radius: 3px; }
+        input[type=range] { touch-action: none; }
     </style>
 </head>
 <body class="bg-neutral-900 text-white">
     <div id="root"></div>
 
-    <!-- 指定使用我們剛才建立的 react-classic preset -->
     <script type="text/babel" data-presets="react-classic,env">
         const { useState, useMemo, useEffect } = React;
 
-        // --- 內建圖示元件 (純 SVG，無外部套件依賴) ---
+        // --- 內建圖示 ---
         const IconCamera = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>;
         const IconRuler = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>;
         const IconScanEye = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="1"/><path d="M18.944 12.33a7 7 0 0 0-13.888 0"/><path d="M12 5v2m0 10v2"/></svg>;
@@ -50,6 +61,9 @@
         const IconEye = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>;
         const IconInfo = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>;
         const IconCheck = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg>;
+        const IconWand = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></svg>;
+        const IconTrendingUp = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>;
+        const IconAlertTriangle = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>;
 
         const App = () => {
             const [scenario, setScenario] = useState('building'); 
@@ -61,56 +75,42 @@
             const [cameraHeight, setCameraHeight] = useState(2000); 
             const [tilt, setTilt] = useState(0); 
             const [zoomLevel, setZoomLevel] = useState(0); 
+            const [buildProgress, setBuildProgress] = useState(100); 
             
-            // --- 精確光學參數校正 ---
             const models = {
                 'TLC300': {
                     name: 'TLC300', label: 'TLC300 入門款',
                     fov: 118, hFov: 103, vFov: 65, 
                     resolution: '1080p FHD', color: 'bg-blue-600', iconColor: '#2563eb',
-                    desc: '適合長期記錄、輕便好攜帶。標準對角線視野118°。'
+                    desc: '適合長期記錄、輕便好攜帶。對角線視野118°。'
                 },
                 'TLC2020': {
                     name: 'TLC2020', label: 'TLC2020 標準版',
                     fov: 118, hFov: 103, vFov: 65, 
                     resolution: '1080p FHD', color: 'bg-yellow-500', iconColor: '#eab308',
-                    desc: '標準廣角鏡頭 (BCS039)，視野寬廣。標準對角線視野118°。'
+                    desc: '標準廣角鏡頭 (BCS039)，視野寬廣。對角線視野118°。'
                 },
                 'TLC2020_18_55': {
                     name: 'TLC2020 + BCS 18-55', label: 'TLC2020 + BCS 18-55mm',
                     fov: '80°~30°', zoomRange: { min: 80, max: 30 }, 
                     hFovRange: { min: 72, max: 24 }, vFovRange: { min: 45, max: 14 }, 
                     resolution: '1080p FHD', color: 'bg-orange-500', iconColor: '#f97316',
-                    desc: '手動變焦鏡 (18-55 mm, 光圈 f1.2)。尺寸: 45x55 mm, 重量: 60g。' 
+                    desc: '手動變焦鏡 (18-55 mm, f1.2)。尺寸 45x55mm, 重量 60g。' 
                 },
                 'BCC5000': {
                     name: 'BCC5000', label: 'BCC5000 4K 旗艦',
                     fov: 118, hFov: 103, vFov: 65, 
                     resolution: '4K UHD', color: 'bg-purple-600', iconColor: '#9333ea',
-                    desc: '4K 超高畫質，夜拍強悍，適合大型工程。標準對角線視野118°。'
+                    desc: '4K 超高畫質，夜拍強悍，適合大型工程。對角線視野118°。'
                 }
             };
 
             const currentModel = models[cameraModel];
             
-            // 計算當前 FOV
-            const currentHFov = useMemo(() => {
-                if (currentModel.hFovRange) {
-                    return currentModel.hFovRange.min - (zoomLevel * (currentModel.hFovRange.min - currentModel.hFovRange.max));
-                }
-                return currentModel.hFov;
-            }, [currentModel, zoomLevel]);
+            const currentHFov = useMemo(() => currentModel.hFovRange ? currentModel.hFovRange.min - (zoomLevel * (currentModel.hFovRange.min - currentModel.hFovRange.max)) : currentModel.hFov, [currentModel, zoomLevel]);
+            const currentVFov = useMemo(() => currentModel.vFovRange ? currentModel.vFovRange.min - (zoomLevel * (currentModel.vFovRange.min - currentModel.vFovRange.max)) : currentModel.vFov, [currentModel, zoomLevel]);
 
-            const currentVFov = useMemo(() => {
-                if (currentModel.vFovRange) {
-                    return currentModel.vFovRange.min - (zoomLevel * (currentModel.vFovRange.min - currentModel.vFovRange.max));
-                }
-                return currentModel.vFov;
-            }, [currentModel, zoomLevel]);
-
-            useEffect(() => {
-                setZoomLevel(0);
-            }, [cameraModel]);
+            useEffect(() => setZoomLevel(0), [cameraModel]);
 
             const config = {
                 person: {
@@ -127,7 +127,6 @@
 
             const currentConfig = config[scenario];
             const maxDistance = currentConfig.maxDist;
-            const maxCamHeight = currentConfig.maxCamHeight;
             
             const handleScenarioChange = (mode) => {
                 setScenario(mode);
@@ -135,144 +134,184 @@
                 setObjHeight(config[mode].defaultHeight);
                 setCameraHeight(config[mode].defaultCamHeight);
                 setTilt(0);
+                setBuildProgress(100); 
             };
-            
-            // 投影運算
-            const visibleWidthAtDistance = useMemo(() => {
-                const angleRad = (currentHFov / 2) * (Math.PI / 180);
-                return 2 * (distance * Math.tan(angleRad));
-            }, [distance, currentHFov]);
 
+            // --- 真實 3D Rectilinear 透視投影 ---
             const projection = useMemo(() => {
                 const relHeadY = objHeight - cameraHeight;
                 const relFeetY = 0 - cameraHeight;
-                const angleToHead = Math.atan(relHeadY / distance) * (180 / Math.PI);
-                const angleToFeet = Math.atan(relFeetY / distance) * (180 / Math.PI);
-                const screenTopAngle = tilt + (currentVFov / 2);
-                const totalAngleRange = currentVFov;
                 
-                const headPosPercent = ((screenTopAngle - angleToHead) / totalAngleRange) * 100;
-                const feetPosPercent = ((screenTopAngle - angleToFeet) / totalAngleRange) * 100;
-                const horizonPercent = (screenTopAngle / totalAngleRange) * 100;
+                const tiltRad = tilt * Math.PI / 180;
+                const cosT = Math.cos(tiltRad);
+                const sinT = Math.sin(tiltRad);
+                
+                const projectY_screen = (Y, Z) => {
+                    const Z_rot = Y * sinT + Z * cosT;
+                    const Y_rot = Y * cosT - Z * sinT;
+                    if (Z_rot <= 0) return Y > 0 ? 9999 : -9999;
+                    return Y_rot / Z_rot;
+                };
 
-                return { top: headPosPercent, bottom: feetPosPercent, height: feetPosPercent - headPosPercent, horizon: horizonPercent };
+                const headScreenY = projectY_screen(relHeadY, distance);
+                const feetScreenY = projectY_screen(relFeetY, distance);
+                const horizonScreenY = projectY_screen(0, 1000000); 
+
+                const vFovRad = currentVFov * Math.PI / 180;
+                const tanHalfVFov = Math.tan(vFovRad / 2);
+                
+                // CSS Top % 映射
+                const toPercent = (y_scr) => (1 - y_scr / tanHalfVFov) * 50;
+
+                return { 
+                    top: toPercent(headScreenY), 
+                    bottom: toPercent(feetScreenY), 
+                    height: toPercent(feetScreenY) - toPercent(headScreenY), 
+                    horizon: toPercent(horizonScreenY) 
+                };
             }, [distance, objHeight, cameraHeight, tilt, currentVFov]);
+
+            // 自動構圖
+            const handleAutoFrame = () => {
+                const vFovRad = currentVFov * Math.PI / 180;
+                const tanHalfVFov = Math.tan(vFovRad / 2);
+                
+                const targetScreenHeight = 1.6 * tanHalfVFov; // 佔滿畫面 80%
+                let suggestedDist = objHeight / targetScreenHeight;
+                suggestedDist = Math.max(currentConfig.minDist, Math.min(suggestedDist, currentConfig.maxDist));
+                
+                const relCenterY = (objHeight / 2) - cameraHeight;
+                let suggestedTilt = Math.atan(relCenterY / suggestedDist) * (180 / Math.PI);
+
+                setDistance(Math.round(suggestedDist));
+                setTilt(Math.round(suggestedTilt));
+                setBuildProgress(0); // 推平大樓讓用戶體驗生長
+            };
+
+            // 佈局圖動態縮放比例
+            const renderDistMax = Math.max(distance * 1.5, currentConfig.minDist * 10, 100);
+            const renderHeightMax = Math.max(objHeight * 1.5, cameraHeight * 1.5, 500);
 
             const formatLength = (val) => {
                 if (Math.abs(val) >= 100000) return `${(val / 100000).toFixed(1)}km`;
                 if (Math.abs(val) >= 100) return `${(val / 100).toFixed(val >= 10000 ? 0 : 1)}m`;
                 return `${Math.round(val)}cm`;
             };
+            const formatFloors = (cm) => cm >= 300 ? <span className="text-sm text-neutral-500 ml-1 font-normal">(約 {(cm / 300).toFixed(0)}F)</span> : '';
 
-            const formatFloors = (cm) => {
-                if (cm < 300) return ''; 
-                return <span className="text-[10px] md:text-xs text-neutral-500 ml-1 font-normal">(約 {(cm / 300).toFixed(1)} 層樓)</span>;
-            };
+            // 狀態警告判斷
+            let warningObj = null;
+            if (projection.top > 100 || projection.bottom < 0) {
+                warningObj = { type: 'error', msg: "嚴重警告：目標已完全超出畫面！請點擊左側「計算最佳角度」。" };
+            } else if (projection.top < 0 || projection.bottom > 100) {
+                warningObj = { type: 'warn', msg: "注意：【最終預期高度】將會被裁切！請退後或調整仰角。" };
+            } else if (projection.height < 5) {
+                warningObj = { type: 'info', msg: "提示：目標在畫面中非常小 (不到5%)，建議拉近距離或變焦。" };
+            }
 
             return (
-                <div className="min-h-screen bg-neutral-900 text-white font-sans p-4 md:p-8 flex flex-col items-center">
+                <div className="min-h-screen bg-neutral-900 text-white font-sans p-4 md:p-6 lg:p-8 flex flex-col items-center">
                 
-                <header className="w-full max-w-6xl mb-6 border-b border-neutral-700 pb-6">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                        <div className="flex items-center gap-3">
-                        <div className="flex-shrink-0">
-                             <svg viewBox="0 0 100 100" className="h-12 w-12 md:h-14 md:w-14 rounded-lg shadow-lg" aria-label="Brinno Logo">
-                                <rect width="100" height="100" rx="8" fill="#F58020" />
-                                <g transform="translate(50, 50)">
-                                    <text x="0" y="5" textAnchor="middle" fill="white" style={{fontFamily: 'Arial, sans-serif', fontWeight: 'bold', fontSize: '26px', letterSpacing: '-1px'}}>brinno</text>
-                                    <text x="0" y="30" textAnchor="middle" fill="white" style={{fontFamily: 'Arial, sans-serif', fontStyle: 'italic', fontWeight: 'bold', fontSize: '9px', letterSpacing: '0.5px'}}>brilliant innovation</text>
-                                </g>
-                            </svg>
-                        </div>
-                        <div>
-                            <h1 className="text-xl md:text-2xl font-bold tracking-wider flex flex-wrap items-center gap-2">
-                                <span className="text-white">肯佳企業</span>
-                                <span className="text-neutral-600 mx-1">|</span>
-                                <span className={`${currentModel.color.replace('bg-', 'text-')} transition-colors duration-300`}>{currentModel.name}</span>
-                            </h1>
-                            <div className="flex gap-2 text-[10px] md:text-xs text-neutral-400 mt-1">
-                                <span className="bg-neutral-800 px-1.5 py-0.5 rounded border border-neutral-700 font-mono">水平 FOV {Math.round(currentHFov)}°</span>
-                                <span className="bg-neutral-800 px-1.5 py-0.5 rounded border border-neutral-700 font-mono">垂直 FOV {Math.round(currentVFov)}°</span>
+                <header className="w-full max-w-6xl mb-6 border-b border-neutral-700 pb-4">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div className="flex items-center gap-4">
+                            <div className="flex-shrink-0">
+                                 <svg viewBox="0 0 100 100" className="h-14 w-14 md:h-16 md:w-16 rounded-lg shadow-lg" aria-label="Brinno Logo">
+                                    <rect width="100" height="100" rx="8" fill="#F58020" />
+                                    <g transform="translate(50, 50)">
+                                        <text x="0" y="5" textAnchor="middle" fill="white" style={{fontFamily: 'Arial, sans-serif', fontWeight: 'bold', fontSize: '26px', letterSpacing: '-1px'}}>brinno</text>
+                                        <text x="0" y="30" textAnchor="middle" fill="white" style={{fontFamily: 'Arial, sans-serif', fontStyle: 'italic', fontWeight: 'bold', fontSize: '9px', letterSpacing: '0.5px'}}>brilliant innovation</text>
+                                    </g>
+                                </svg>
+                            </div>
+                            <div>
+                                <h1 className="text-xl font-bold tracking-wider flex flex-wrap items-center gap-2">
+                                    <span className="text-white">肯佳企業</span>
+                                    <span className="text-neutral-600 mx-1">|</span>
+                                    <span className={`${currentModel.color.replace('bg-', 'text-')} transition-colors duration-300`}>{currentModel.name}</span>
+                                </h1>
+                                <div className="flex gap-3 text-sm text-neutral-400 mt-2">
+                                    <span className="bg-neutral-800 px-2 py-1 rounded border border-neutral-700 font-mono">水平 FOV {Math.round(currentHFov)}°</span>
+                                    <span className="bg-neutral-800 px-2 py-1 rounded border border-neutral-700 font-mono">垂直 FOV {Math.round(currentVFov)}°</span>
+                                </div>
                             </div>
                         </div>
-                        </div>
 
-                        <div className="flex bg-neutral-800 p-1 rounded-lg border border-neutral-700 overflow-x-auto scrollbar-hide">
+                        <div className="flex bg-neutral-800 p-1.5 rounded-lg border border-neutral-700 overflow-x-auto scrollbar-hide w-full md:w-auto">
                             {Object.keys(models).map((m) => (
-                                <button key={m} onClick={() => setCameraModel(m)} className={`px-3 py-2 md:px-4 rounded-md text-xs md:text-sm font-medium transition-all whitespace-nowrap flex items-center gap-2 ${cameraModel === m ? `${models[m].color} text-white shadow-md` : 'text-neutral-400 hover:text-white hover:bg-neutral-700'}`}>
+                                <button key={m} onClick={() => setCameraModel(m)} className={`px-4 py-2 rounded-md text-sm font-medium transition-all whitespace-nowrap flex items-center gap-2 ${cameraModel === m ? `${models[m].color} text-white shadow-md` : 'text-neutral-400 hover:text-white hover:bg-neutral-700'}`}>
                                     {m === 'TLC2020_18_55' ? 'BCS 18-55mm' : models[m].name}
-                                    {cameraModel === m && <IconCheck className="w-3.5 h-3.5" />}
+                                    {cameraModel === m && <IconCheck className="w-5 h-5" />}
                                 </button>
                             ))}
                         </div>
                     </div>
                     {currentModel.desc && (
-                        <div className="mt-2 text-xs text-neutral-400 flex items-center gap-2 bg-neutral-800/50 p-2 rounded border border-neutral-700">
-                            <IconInfo className="w-4 h-4 text-blue-400 flex-shrink-0" />
+                        <div className="mt-4 text-sm text-neutral-400 flex items-center gap-2 bg-neutral-800/50 p-3 rounded border border-neutral-700">
+                            <IconInfo className="w-5 h-5 text-blue-400 flex-shrink-0" />
                             <span>{currentModel.desc}</span>
                         </div>
                     )}
                 </header>
 
-                <main className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <main className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-6">
                     
+                    {/* 左側：佈局與參數 */}
                     <section className="lg:col-span-5 flex flex-col gap-4">
-                    <div className="bg-neutral-800 rounded-xl p-4 shadow-lg border border-neutral-700 flex flex-col h-full">
+                    <div className="bg-neutral-800 rounded-xl p-5 shadow-lg border border-neutral-700 flex flex-col h-full">
                         
                         <div className="flex justify-between items-center mb-4">
                             <h2 className="text-lg font-semibold flex items-center gap-2">
-                            {viewMode === 'side' ? <IconScanEye className="text-green-400 w-5 h-5"/> : <IconRuler className={`w-5 h-5 ${currentModel.color.replace('bg-', 'text-')}`} />} 
-                            {viewMode === 'side' ? '側面佈局 (Side View)' : '俯視佈局 (Top View)'}
+                            {viewMode === 'side' ? <IconScanEye className="text-green-400 w-6 h-6"/> : <IconRuler className={`w-6 h-6 ${currentModel.color.replace('bg-', 'text-')}`} />} 
+                            {viewMode === 'side' ? '動態側面佈局' : '動態俯視佈局'}
                             </h2>
-                            
                             <div className="flex gap-2">
                                 <div className="flex bg-neutral-900 rounded-lg p-1 border border-neutral-700 mr-2">
-                                    <button onClick={() => handleScenarioChange('person')} className={`p-1.5 rounded ${scenario === 'person' ? 'bg-neutral-700 text-white' : 'text-neutral-500'}`} title="人物/近距"><IconUser className="w-4 h-4" /></button>
-                                    <button onClick={() => handleScenarioChange('building')} className={`p-1.5 rounded ${scenario === 'building' ? 'bg-neutral-700 text-white' : 'text-neutral-500'}`} title="建築/遠景"><IconBuilding className="w-4 h-4" /></button>
+                                    <button onClick={() => handleScenarioChange('person')} className={`p-2 rounded ${scenario === 'person' ? 'bg-neutral-700 text-white' : 'text-neutral-500'}`} title="人物/近距"><IconUser className="w-5 h-5" /></button>
+                                    <button onClick={() => handleScenarioChange('building')} className={`p-2 rounded ${scenario === 'building' ? 'bg-neutral-700 text-white' : 'text-neutral-500'}`} title="建築/遠景"><IconBuilding className="w-5 h-5" /></button>
                                 </div>
                                 <div className="flex bg-neutral-900 rounded-lg p-1 border border-neutral-700">
-                                    <button onClick={() => setViewMode('top')} className={`px-3 py-1 rounded text-xs font-bold ${viewMode === 'top' ? 'bg-neutral-700 text-white' : 'text-neutral-500'}`}>Top</button>
-                                    <button onClick={() => setViewMode('side')} className={`px-3 py-1 rounded text-xs font-bold ${viewMode === 'side' ? 'bg-neutral-700 text-white' : 'text-neutral-500'}`}>Side</button>
+                                    <button onClick={() => setViewMode('top')} className={`px-3 py-1.5 rounded text-sm font-bold ${viewMode === 'top' ? 'bg-neutral-700 text-white' : 'text-neutral-500'}`}>Top</button>
+                                    <button onClick={() => setViewMode('side')} className={`px-3 py-1.5 rounded text-sm font-bold ${viewMode === 'side' ? 'bg-neutral-700 text-white' : 'text-neutral-500'}`}>Side</button>
                                 </div>
                             </div>
                         </div>
                         
-                        <div className="relative w-full h-64 bg-neutral-900 rounded-lg border border-neutral-700 overflow-hidden mb-4">
+                        {/* 幾何動態 SVG 視圖 */}
+                        <div className="relative w-full h-56 bg-neutral-900 rounded-lg border border-neutral-700 overflow-hidden mb-5">
                             <div className="absolute inset-0 opacity-20" style={{backgroundImage: 'radial-gradient(#555 1px, transparent 1px)', backgroundSize: '20px 20px'}}></div>
                             <svg className="w-full h-full" viewBox="0 0 550 300" preserveAspectRatio="xMidYMid meet">
                                 <defs>
-                                    <linearGradient id="fovTopGradient" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stopColor={currentModel.iconColor} stopOpacity="0.3" /><stop offset="100%" stopColor={currentModel.iconColor} stopOpacity="0" /></linearGradient>
-                                    <linearGradient id="fovSideGradient" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stopColor={currentModel.iconColor} stopOpacity="0.3" /><stop offset="100%" stopColor={currentModel.iconColor} stopOpacity="0" /></linearGradient>
+                                    <linearGradient id="fovTopGradient" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stopColor={currentModel.iconColor} stopOpacity="0.4" /><stop offset="100%" stopColor={currentModel.iconColor} stopOpacity="0" /></linearGradient>
+                                    <linearGradient id="fovSideGradient" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stopColor={currentModel.iconColor} stopOpacity="0.4" /><stop offset="100%" stopColor={currentModel.iconColor} stopOpacity="0" /></linearGradient>
                                 </defs>
                             
                             {viewMode === 'top' ? (
                                 <g>
-                                    <g transform="translate(30, 150)">
+                                    <g transform="translate(50, 150)">
                                         <rect x="-10" y="-15" width="20" height="30" rx="2" fill="#333" stroke={currentModel.iconColor} strokeWidth="2" />
                                         <circle cx="10" cy="0" r="4" fill="#111" />
+                                        {(() => {
+                                            const topDX = (distance / renderDistMax) * 450;
+                                            const topSpreadPx = topDX * Math.tan((currentHFov / 2) * (Math.PI / 180));
+                                            return <path d={`M 0 0 L ${topDX} ${-topSpreadPx} L ${topDX} ${topSpreadPx} Z`} fill="url(#fovTopGradient)" opacity="0.3" />;
+                                        })()}
                                     </g>
-                                    {(() => {
-                                        const spread = currentHFov * 1.2;
-                                        return (
-                                            <g transform="translate(40, 150)">
-                                                <path d={`M 0 0 L 480 ${-spread} L 480 ${spread} Z`} fill="url(#fovTopGradient)" opacity="0.2" />
-                                                <line x1="0" y1="0" x2="480" y2={-spread} stroke={currentModel.iconColor} strokeWidth="1" strokeDasharray="4,4" opacity="0.4"/>
-                                                <line x1="0" y1="0" x2="480" y2={spread} stroke={currentModel.iconColor} strokeWidth="1" strokeDasharray="4,4" opacity="0.4"/>
-                                            </g>
-                                        )
-                                    })()}
-                                    <g transform={`translate(${40 + (distance / maxDistance) * 450}, 150)`}>
-                                        <line x1="0" y1="-130" x2="0" y2="130" stroke="#fff" strokeWidth="1" strokeDasharray="4,2" opacity="0.3" />
+                                    <g transform={`translate(${50 + (distance / renderDistMax) * 450}, 150)`}>
+                                        <line x1="0" y1="-130" x2="0" y2="130" stroke="#fff" strokeWidth="1" strokeDasharray="4,2" opacity="0.4" />
                                         <circle r="6" fill="#3b82f6" stroke="white" strokeWidth="2" />
-                                        <text x="0" y="-15" textAnchor="middle" fill="#3b82f6" fontSize="12" fontWeight="bold">{scenario === 'building' ? '建築' : '主體'}</text>
-                                        <text x="0" y="25" textAnchor="middle" fill="#aaa" fontSize="10">{formatLength(distance)}</text>
+                                        <text x="0" y="-20" textAnchor="middle" fill="#3b82f6" fontSize="16" fontWeight="bold">{scenario === 'building' ? '目標位置' : '目標位置'}</text>
+                                        <text x="0" y="30" textAnchor="middle" fill="#aaa" fontSize="14">{formatLength(distance)}</text>
                                     </g>
                                 </g>
                             ) : (
                                 <g>
                                     <line x1="0" y1="250" x2="550" y2="250" stroke="#666" strokeWidth="2" />
                                     {(() => {
-                                        const camY = 250 - (cameraHeight / currentConfig.maxCamHeight) * 200;
+                                        const camY = 250 - (cameraHeight / renderHeightMax) * 200;
+                                        const sideDX = (distance / renderDistMax) * 400;
+                                        const sideSpreadPx = sideDX * Math.tan((currentVFov / 2) * (Math.PI / 180));
+                                        
                                         return (
                                             <g transform={`translate(50, ${camY})`}>
                                                 <line x1="0" y1="0" x2="0" y2={250 - camY} stroke="#444" strokeWidth="2" />
@@ -280,23 +319,33 @@
                                                     <rect x="-10" y="-10" width="20" height="20" fill="#333" stroke={currentModel.iconColor} strokeWidth="2" />
                                                     {currentModel.zoomRange && <rect x="10" y="-6" width={15 + zoomLevel * 10} height="12" fill="#555" stroke="#888" strokeWidth="1" />}
                                                     <line x1="10" y1="0" x2="15" y2="0" stroke="#888" strokeWidth="2" />
-                                                    <path d={`M 15 0 L 450 ${-currentVFov*2} L 450 ${currentVFov*2} Z`} fill="url(#fovSideGradient)" opacity="0.2" />
-                                                    <line x1="15" y1="0" x2="450" y2={-currentVFov*2} stroke={currentModel.iconColor} strokeWidth="1" strokeDasharray="3,3" opacity="0.3"/><line x1="15" y1="0" x2="450" y2={currentVFov*2} stroke={currentModel.iconColor} strokeWidth="1" strokeDasharray="3,3" opacity="0.3"/>
-                                                    <line x1="15" y1="0" x2="500" y2="0" stroke="red" strokeWidth="1" strokeDasharray="5,2" opacity="0.5"/>
+                                                    <path d={`M 0 0 L ${sideDX} ${-sideSpreadPx} L ${sideDX} ${sideSpreadPx} Z`} fill="url(#fovSideGradient)" opacity="0.3" />
+                                                    <line x1="0" y1="0" x2={sideDX} y2={-sideSpreadPx} stroke={currentModel.iconColor} strokeWidth="1" strokeDasharray="3,3" opacity="0.4"/>
+                                                    <line x1="0" y1="0" x2={sideDX} y2={sideSpreadPx} stroke={currentModel.iconColor} strokeWidth="1" strokeDasharray="3,3" opacity="0.4"/>
+                                                    <line x1="0" y1="0" x2={sideDX*1.2} y2="0" stroke="red" strokeWidth="1" strokeDasharray="5,2" opacity="0.5"/>
                                                 </g>
-                                                <text x="-20" y="5" textAnchor="end" fill="#aaa" fontSize="10" alignmentBaseline="middle">{formatLength(cameraHeight)}</text>
+                                                <text x="-25" y="6" textAnchor="end" fill="#aaa" fontSize="14" alignmentBaseline="middle">{formatLength(cameraHeight)}</text>
                                             </g>
                                         )
                                     })()}
                                     {(() => {
-                                        const objX = 50 + (distance / currentConfig.maxDist) * 400;
-                                        const objH_px = (objHeight / currentConfig.maxCamHeight) * 200;
+                                        const objX = 50 + (distance / renderDistMax) * 400;
+                                        const objH_px = (objHeight / renderHeightMax) * 200;
                                         return (
                                             <g transform={`translate(${objX}, 250)`}>
-                                                <line x1="0" y1="0" x2="0" y2="-240" stroke="#fff" strokeWidth="1" strokeDasharray="2,2" opacity="0.1" />
-                                                {scenario === 'building' ? <rect x="0" y={-objH_px} width="20" height={objH_px} fill="#3b82f6" stroke="white" strokeWidth="1" /> : <g><line x1="0" y1="0" x2="0" y2={-objH_px} stroke="#3b82f6" strokeWidth="4" /><circle cx="0" cy={-objH_px} r="4" fill="#3b82f6" /></g>}
-                                                <text x="0" y={-objH_px - 10} textAnchor="middle" fill="#3b82f6" fontSize="10">{formatLength(objHeight)}</text>
-                                                <text x="0" y="15" textAnchor="middle" fill="#aaa" fontSize="10">{formatLength(distance)}</text>
+                                                <line x1="0" y1="0" x2="0" y2="-240" stroke="#fff" strokeWidth="1" strokeDasharray="2,2" opacity="0.2" />
+                                                
+                                                {scenario === 'building' ? (
+                                                    <g>
+                                                        <rect x="0" y={-objH_px} width="24" height={objH_px} fill="transparent" stroke="#fbbf24" strokeWidth="1.5" strokeDasharray="2,2" />
+                                                        <rect x="0" y={-objH_px * (buildProgress/100)} width="24" height={objH_px * (buildProgress/100)} fill="#3b82f6" stroke="white" strokeWidth="1" />
+                                                    </g>
+                                                ) : (
+                                                    <g><line x1="0" y1="0" x2="0" y2={-objH_px} stroke="#3b82f6" strokeWidth="4" /><circle cx="0" cy={-objH_px} r="4" fill="#3b82f6" /></g>
+                                                )}
+                                                
+                                                <text x="12" y={-objH_px - 15} textAnchor="middle" fill="#fbbf24" fontSize="14">{formatLength(objHeight)}</text>
+                                                <text x="12" y="20" textAnchor="middle" fill="#aaa" fontSize="14">{formatLength(distance)}</text>
                                             </g>
                                         )
                                     })()}
@@ -305,64 +354,91 @@
                             </svg>
                         </div>
 
-                        <div className="space-y-5 overflow-y-auto pr-2 custom-scrollbar flex-1 text-xs md:text-sm">
+                        <div className="space-y-6 overflow-y-auto pr-2 custom-scrollbar flex-1 text-sm">
+                            
+                            {/* --- 🤖 智慧構圖助理 --- */}
+                            <div className="bg-gradient-to-r from-neutral-900 to-neutral-800 p-4 rounded-lg border border-yellow-500/50 flex flex-col md:flex-row items-center justify-between gap-4 shadow-[0_0_15px_rgba(234,179,8,0.1)]">
+                                <div>
+                                    <div className="text-yellow-400 font-bold flex items-center gap-2 mb-2 text-base">
+                                        <IconWand className="w-5 h-5" /> 智慧抓角助理
+                                    </div>
+                                    <div className="text-sm text-neutral-400 leading-tight">
+                                        設定「預期高度」與「架設高度」，一鍵算出最佳<b>退後距離</b>與<b>仰角</b>。
+                                    </div>
+                                </div>
+                                <button onClick={handleAutoFrame} className="w-full md:w-auto px-5 py-3 bg-yellow-500 hover:bg-yellow-400 text-black text-base font-bold rounded shadow-lg transition-transform active:scale-95 flex-shrink-0">
+                                    計算最佳角度
+                                </button>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 border-t border-neutral-700 pt-5">
+                                <div>
+                                    <label className="flex justify-between mb-2 text-neutral-300">
+                                        <span className="flex items-center gap-2 text-yellow-400 font-bold"><IconBuilding className="w-5 h-5"/> 最終預期高度</span>
+                                        <span className="text-yellow-400 font-mono flex items-center text-lg">{formatLength(objHeight)}{formatFloors(objHeight)}</span>
+                                    </label>
+                                    <input type="range" min={currentConfig.minHeight} max={currentConfig.maxHeight} step={currentConfig.heightStep} value={objHeight} onChange={(e) => setObjHeight(Number(e.target.value))} className="w-full h-2 bg-neutral-700 rounded-lg appearance-none cursor-pointer accent-yellow-400" />
+                                </div>
+                                <div>
+                                    <label className="flex justify-between mb-2 text-neutral-300">
+                                        <span className="flex items-center gap-2"><IconArrowUpDown className="w-5 h-5"/> 相機架設高度</span>
+                                        <span className="text-green-400 font-mono flex items-center text-lg">{formatLength(cameraHeight)}{formatFloors(cameraHeight)}</span>
+                                    </label>
+                                    <input type="range" min="0" max={currentConfig.maxCamHeight} step={currentConfig.heightStep} value={cameraHeight} onChange={(e) => setCameraHeight(Number(e.target.value))} className="w-full h-2 bg-neutral-700 rounded-lg appearance-none cursor-pointer accent-green-500" />
+                                </div>
+                            </div>
+
+                            {scenario === 'building' && (
+                                <div className="bg-blue-900/20 p-4 rounded-lg border border-blue-500/30">
+                                    <label className="flex justify-between mb-2 text-blue-300 font-bold">
+                                        <span className="flex items-center gap-2"><IconTrendingUp className="w-5 h-5" /> 建築生長進度模擬</span>
+                                        <span className="font-mono text-base">{buildProgress}%</span>
+                                    </label>
+                                    <input type="range" min="0" max="100" step="1" value={buildProgress} onChange={(e) => setBuildProgress(Number(e.target.value))} className="w-full h-2 bg-neutral-700 rounded-lg appearance-none cursor-pointer accent-blue-500" />
+                                    <div className="text-sm text-blue-200/60 mt-2">拉動預覽工地從空地長高至最終高度的畫面。</div>
+                                </div>
+                            )}
+
                             {currentModel.zoomRange && (
-                                <div className="bg-orange-900/30 p-3 rounded-lg border border-orange-700/50">
+                                <div className="bg-orange-900/30 p-4 rounded-lg border border-orange-700/50">
                                     <label className="flex justify-between mb-2 text-orange-200">
-                                        <span className="flex items-center gap-1"><IconZoomIn className="w-3.5 h-3.5" /> 鏡頭變焦 (焦段 18-55mm)</span>
-                                        <span className="font-mono font-bold text-orange-400">{Math.round(18 + zoomLevel * (55 - 18))}mm</span>
+                                        <span className="flex items-center gap-2"><IconZoomIn className="w-5 h-5" /> 鏡頭變焦 (等效 18-55mm)</span>
+                                        <span className="font-mono font-bold text-orange-400 text-lg">{Math.round(18 + zoomLevel * (55 - 18))}mm</span>
                                     </label>
                                     <div className="flex items-center gap-3">
-                                        <span className="text-xs text-neutral-500">廣角(18mm)</span>
-                                        <input type="range" min="0" max="1" step="0.01" value={zoomLevel} onChange={(e) => setZoomLevel(Number(e.target.value))} className="w-full h-1.5 bg-neutral-700 rounded-lg appearance-none cursor-pointer accent-orange-500" />
-                                        <span className="text-xs text-neutral-500">望遠(55mm)</span>
+                                        <span className="text-sm text-neutral-500">廣角</span>
+                                        <input type="range" min="0" max="1" step="0.01" value={zoomLevel} onChange={(e) => setZoomLevel(Number(e.target.value))} className="w-full h-2 bg-neutral-700 rounded-lg appearance-none cursor-pointer accent-orange-500" />
+                                        <span className="text-sm text-neutral-500">望遠</span>
                                     </div>
                                 </div>
                             )}
 
-                            <div>
-                                <label className="flex justify-between mb-1 text-neutral-300">
-                                    <span className="flex items-center gap-1"><IconArrowUpDown className="w-3 h-3 rotate-90"/> 拍攝距離</span>
-                                    <span className="text-yellow-500 font-mono text-base">{formatLength(distance)}</span>
-                                </label>
-                                <input type="range" min={currentConfig.minDist} max={currentConfig.maxDist} step={currentConfig.distStep} value={distance} onChange={(e) => setDistance(Number(e.target.value))} className="w-full h-1.5 bg-neutral-700 rounded-lg appearance-none cursor-pointer accent-yellow-500" />
-                                <div className="flex justify-between text-[10px] text-neutral-500 mt-1"><span>{formatLength(currentConfig.minDist)}</span><span>{formatLength(currentConfig.maxDist)}</span></div>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label className="flex justify-between mb-1 text-neutral-300">
-                                        <span className="flex items-center gap-1"><IconArrowUpDown className="w-3 h-3"/> 相機高度</span>
-                                        <span className="text-green-400 font-mono flex items-center">{formatLength(cameraHeight)}{formatFloors(cameraHeight)}</span>
-                                    </label>
-                                    <input type="range" min="0" max={currentConfig.maxCamHeight} step={currentConfig.heightStep} value={cameraHeight} onChange={(e) => setCameraHeight(Number(e.target.value))} className="w-full h-1.5 bg-neutral-700 rounded-lg appearance-none cursor-pointer accent-green-500" />
-                                </div>
-                                <div>
-                                    <label className="flex justify-between mb-1 text-neutral-300">
-                                        <span className="flex items-center gap-1"><IconArrowUpDown className="w-3 h-3"/> 主體高度</span>
-                                        <span className="text-blue-400 font-mono flex items-center">{formatLength(objHeight)}{formatFloors(objHeight)}</span>
-                                    </label>
-                                    <input type="range" min={currentConfig.minHeight} max={currentConfig.maxHeight} step={currentConfig.heightStep} value={objHeight} onChange={(e) => setObjHeight(Number(e.target.value))} className="w-full h-1.5 bg-neutral-700 rounded-lg appearance-none cursor-pointer accent-blue-500" />
-                                </div>
-                            </div>
-
-                            <div className="bg-neutral-900/50 p-3 rounded-lg border border-neutral-700/50">
+                            <div className="border-t border-neutral-700 pt-5">
                                 <label className="flex justify-between mb-2 text-neutral-300">
-                                    <span className="flex items-center gap-1"><IconEye className="w-3.5 h-3.5" /> 俯仰角度 (Tilt)</span>
-                                    <span className={`font-mono font-bold ${tilt === 0 ? 'text-white' : tilt > 0 ? 'text-sky-400' : 'text-orange-400'}`}>{tilt > 0 ? `仰角 +${tilt}°` : tilt < 0 ? `俯角 ${tilt}°` : `水平 0°`}</span>
+                                    <span className="flex items-center gap-2"><IconArrowUpDown className="w-5 h-5 rotate-90"/> 拍攝距離 (Distance)</span>
+                                    <span className="text-white font-mono text-xl font-bold">{formatLength(distance)}</span>
                                 </label>
-                                <input type="range" min="-60" max="60" step="1" value={tilt} onChange={(e) => setTilt(Number(e.target.value))} className="w-full h-1.5 bg-neutral-700 rounded-lg appearance-none cursor-pointer accent-white" />
-                                <div className="flex justify-center mt-2"><button onClick={() => setTilt(0)} className="text-[10px] text-neutral-500 hover:text-white border border-neutral-700 px-2 rounded">重置水平</button></div>
+                                <input type="range" min={currentConfig.minDist} max={currentConfig.maxDist} step={currentConfig.distStep} value={distance} onChange={(e) => setDistance(Number(e.target.value))} className="w-full h-3 bg-neutral-700 rounded-lg appearance-none cursor-pointer accent-white" />
+                            </div>
+
+                            <div className="bg-neutral-900/50 p-4 rounded-lg border border-neutral-700/50">
+                                <label className="flex justify-between mb-3 text-neutral-300">
+                                    <span className="flex items-center gap-2"><IconEye className="w-5 h-5" /> 俯仰角度 (Tilt)</span>
+                                    <span className={`font-mono font-bold text-lg ${tilt === 0 ? 'text-white' : tilt > 0 ? 'text-sky-400' : 'text-orange-400'}`}>{tilt > 0 ? `仰角 +${tilt}°` : tilt < 0 ? `俯角 ${tilt}°` : `水平 0°`}</span>
+                                </label>
+                                <input type="range" min="-60" max="60" step="1" value={tilt} onChange={(e) => setTilt(Number(e.target.value))} className="w-full h-2 bg-neutral-700 rounded-lg appearance-none cursor-pointer accent-white" />
+                                <div className="flex justify-center mt-3"><button onClick={() => setTilt(0)} className="text-sm text-neutral-400 hover:text-white border border-neutral-700 px-4 py-1.5 rounded">重置水平</button></div>
                             </div>
                         </div>
                     </div>
                     </section>
 
-                    {/* 右側：相機畫面模擬 */}
+                    {/* 右側：相機觀景窗模擬 */}
                     <section className="lg:col-span-7 flex flex-col">
-                    <div className="bg-neutral-800 rounded-xl p-1 shadow-lg border border-neutral-700 relative flex-1 min-h-[400px]">
-                        <div className="absolute top-0 left-0 right-0 flex justify-between items-start p-4 z-20 pointer-events-none">
-                            <div className="bg-black/60 backdrop-blur-sm px-3 py-1 rounded text-[10px] md:text-sm font-mono text-white border-l-4 border-green-500 shadow-lg">
+                    <div className="bg-neutral-800 rounded-xl p-2 shadow-lg border border-neutral-700 relative flex-1 min-h-[450px] lg:min-h-[600px] flex flex-col">
+                        
+                        <div className="absolute top-0 left-0 right-0 flex justify-between items-start p-6 z-20 pointer-events-none">
+                            <div className="bg-black/60 backdrop-blur-sm px-4 py-2 rounded text-sm font-mono text-white border-l-4 border-green-500 shadow-lg">
                                 {cameraModel === 'TLC2020_18_55' ? `TLC2020 + 18-55mm (${Math.round(18 + zoomLevel * (55 - 18))}mm)` : cameraModel} 
                                 <span className="text-neutral-400 mx-2">|</span> 
                                 {currentModel.resolution}
@@ -375,32 +451,72 @@
                                 <div className="absolute top-[50%] w-full h-1/2 bg-neutral-800 origin-top" style={{ transform: 'perspective(500px) rotateX(10deg)' }}><div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'linear-gradient(0deg, transparent 24%, rgba(255, 255, 255, .3) 25%, rgba(255, 255, 255, .3) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, .3) 75%, rgba(255, 255, 255, .3) 76%, transparent 77%, transparent), linear-gradient(90deg, transparent 24%, rgba(255, 255, 255, .3) 25%, rgba(255, 255, 255, .3) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, .3) 75%, rgba(255, 255, 255, .3) 76%, transparent 77%, transparent)', backgroundSize: '40px 40px', transform: 'scaleY(2)' }}></div></div>
                                 <div className="absolute top-[50%] w-full h-0.5 bg-white/20 shadow-[0_0_10px_rgba(255,255,255,0.5)]"></div>
                             </div>
+                            
                             <div className="absolute inset-0 pointer-events-none overflow-hidden">
                                 <div className="absolute left-1/2 -translate-x-1/2 transition-all duration-200 ease-out flex items-end justify-center" style={{ top: `${projection.top}%`, height: `${projection.height}%`, width: '100%' }}>
-                                    <div style={{ height: '100%', aspectRatio: scenario === 'building' ? '1/2' : '1/3', position: 'relative' }}>
-                                        <svg viewBox="0 0 100 300" className="w-full h-full drop-shadow-2xl filter" preserveAspectRatio="none">
-                                            {scenario === 'building' ? <g><rect x="10" y="0" width="80" height="300" fill="#94a3b8" stroke="#475569" strokeWidth="5" />{[...Array(6)].map((_, i) => (<g key={i} transform={`translate(0, ${i * 50})`}><rect x="25" y="10" width="20" height="30" fill="#475569" /><rect x="55" y="10" width="20" height="30" fill="#475569" /></g>))}</g> : <g><circle cx="50" cy="30" r="25" fill="#fbbf24" /><line x1="50" y1="55" x2="50" y2="200" stroke="#fbbf24" strokeWidth="15" strokeLinecap="round" /><line x1="20" y1="90" x2="80" y2="90" stroke="#fbbf24" strokeWidth="15" strokeLinecap="round" /><line x1="50" y1="200" x2="20" y2="290" stroke="#fbbf24" strokeWidth="15" strokeLinecap="round" /><line x1="50" y1="200" x2="80" y2="290" stroke="#fbbf24" strokeWidth="15" strokeLinecap="round" /></g>}
+                                    <div style={{ height: '100%', aspectRatio: scenario === 'building' ? '1.5/1' : '1/2', position: 'relative' }}>
+                                        <svg viewBox="0 0 300 200" className="w-full h-full drop-shadow-2xl filter" preserveAspectRatio="none">
+                                            {scenario === 'building' ? (
+                                                <g>
+                                                    <rect x="20" y="0" width="260" height="200" fill="transparent" stroke="#fbbf24" strokeWidth="3" strokeDasharray="8,4" opacity="0.9" />
+                                                    <text x="150" y="25" textAnchor="middle" fill="#fbbf24" fontSize="18" fontWeight="bold">預期頂樓</text>
+                                                    <g clipPath="url(#progressClip)">
+                                                        <rect x="20" y="0" width="260" height="200" fill="#94a3b8" stroke="#475569" strokeWidth="4" />
+                                                        {[...Array(4)].map((_, r) => (
+                                                            [...Array(6)].map((_, c) => (
+                                                                <rect key={`${r}-${c}`} x={40 + c * 40} y={40 + r * 40} width="15" height="25" fill="#475569" />
+                                                            ))
+                                                        ))}
+                                                    </g>
+                                                    <defs><clipPath id="progressClip"><rect x="0" y={200 * (1 - buildProgress / 100)} width="300" height={200 * (buildProgress / 100)} /></clipPath></defs>
+                                                </g>
+                                            ) : (
+                                                <g><circle cx="150" cy="30" r="25" fill="#fbbf24" /><line x1="150" y1="55" x2="150" y2="130" stroke="#fbbf24" strokeWidth="15" strokeLinecap="round" /><line x1="120" y1="80" x2="180" y2="80" stroke="#fbbf24" strokeWidth="15" strokeLinecap="round" /><line x1="150" y1="130" x2="120" y2="190" stroke="#fbbf24" strokeWidth="15" strokeLinecap="round" /><line x1="150" y1="130" x2="180" y2="190" stroke="#fbbf24" strokeWidth="15" strokeLinecap="round" /></g>
+                                            )}
                                         </svg>
-                                        <div className="absolute -right-20 top-0 text-[10px] text-white bg-black/50 px-1 rounded backdrop-blur-md border border-white/20 whitespace-nowrap">{formatLength(objHeight)} {Number(objHeight) > 300 && `(${(Number(objHeight)/300).toFixed(0)}F)`}</div>
+                                        
+                                        <div className="absolute -right-28 top-0 text-sm text-yellow-400 bg-black/50 px-2 py-1 rounded backdrop-blur-md border border-yellow-400/30 whitespace-nowrap">
+                                            預估 {formatLength(objHeight)}
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                            <div className="absolute inset-0 p-4 flex flex-col justify-between pointer-events-none">
-                                <div className="flex justify-end pt-8"><div className="flex flex-col items-center gap-1 bg-black/30 p-1 rounded backdrop-blur-sm"><div className="h-20 w-1.5 bg-neutral-600 rounded-full relative overflow-hidden"><div className={`absolute w-full rounded-full transition-all duration-200 ${Math.abs(tilt) < 2 ? 'bg-green-500 h-3' : 'bg-yellow-500 h-2'}`} style={{ top: `${50 - (tilt / 60) * 40}%`, transform: 'translateY(-50%)' }}></div><div className="absolute top-1/2 w-full h-px bg-white/50"></div></div><span className="text-[10px] font-mono text-white">{tilt}°</span></div></div>
-                                <div className="flex justify-between items-end text-[10px] font-mono text-white"><div>ISO AUTO<br/>SHUTTER AUTO</div><div>READY<br/>BATTERY: 85%</div></div>
+                            <div className="absolute inset-0 p-6 flex flex-col justify-between pointer-events-none">
+                                <div className="flex justify-end pt-12">
+                                    <div className="flex flex-col items-center gap-2 bg-black/30 p-2 rounded backdrop-blur-sm">
+                                        <div className="h-24 w-2 bg-neutral-600 rounded-full relative overflow-hidden">
+                                            <div className={`absolute w-full rounded-full transition-all duration-200 ${Math.abs(tilt) < 2 ? 'bg-green-500 h-4' : 'bg-yellow-500 h-3'}`} style={{ top: `${50 - (tilt / 60) * 40}%`, transform: 'translateY(-50%)' }}></div>
+                                            <div className="absolute top-1/2 w-full h-px bg-white/50"></div>
+                                        </div>
+                                        <span className="text-sm font-mono text-white mt-1">{tilt}°</span>
+                                    </div>
+                                </div>
+                                <div className="flex justify-between items-end text-sm font-mono text-white"><div>ISO AUTO<br/>SHUTTER AUTO</div><div>READY<br/>BATTERY: 85%</div></div>
                             </div>
                             <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-30 pointer-events-none border border-white/10">{[...Array(9)].map((_, i) => <div key={i} className="border border-white/20"></div>)}</div>
-                            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none opacity-50"><div className="absolute top-1/2 w-full h-px bg-white"></div><div className="absolute left-1/2 h-full w-px bg-white"></div></div>
+                            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 pointer-events-none opacity-50"><div className="absolute top-1/2 w-full h-[2px] bg-white"></div><div className="absolute left-1/2 h-full w-[2px] bg-white"></div></div>
                         </div>
                         
-                        {(projection.top < 0 || projection.bottom > 100) && <div className="mt-3 bg-red-900/60 text-red-100 text-xs px-3 py-2 rounded flex items-center gap-2 border border-red-700/50 animate-pulse"><IconInfo className="w-3.5 h-3.5 flex-shrink-0" /> 警告：主體部分已超出畫面！請調整「角度」或「距離」。</div>}
+                        {warningObj && (
+                            <div className={`mt-4 text-base px-4 py-3 rounded flex items-center gap-3 border animate-pulse ${warningObj.type === 'error' ? 'bg-red-900/80 text-red-100 border-red-500' : warningObj.type === 'warn' ? 'bg-orange-900/80 text-orange-100 border-orange-500' : 'bg-blue-900/80 text-blue-100 border-blue-500'}`}>
+                                {warningObj.type === 'error' || warningObj.type === 'warn' ? <IconAlertTriangle className="w-6 h-6 flex-shrink-0" /> : <IconInfo className="w-6 h-6 flex-shrink-0" />} 
+                                <span>{warningObj.msg}</span>
+                            </div>
+                        )}
                     </div>
                     </section>
                 </main>
                 
-                <footer className="w-full max-w-6xl mt-8 border-t border-neutral-700 pt-4 text-neutral-500 text-sm flex flex-col md:flex-row justify-between items-start gap-4 pb-12">
-                    <div className="max-w-2xl"><h3 className="text-neutral-300 font-bold mb-1 flex items-center gap-2"><IconInfo className="w-3.5 h-3.5" /> 模擬器使用指南 (光學精準校正版)</h3><ul className="list-disc list-inside space-y-1 text-xs"><li><strong>距離支援至 1.0km</strong>：適用於超大型建案記錄。</li><li><strong>光學校正</strong>：118°對角線視野已精確換算為 16:9 感光元件下的真實水平(103°)/垂直(65°)視野。</li><li><strong>變焦鏡頭</strong>：BCS 18-55mm 採用等效焦段之真實視角(約72°~24°)進行投影運算，完美吻合實拍比例。</li><li><strong>俯仰角 (Tilt)</strong>：正值為仰拍 (由下往上)，負值為俯拍 (由高樓往下)。</li></ul></div>
-                    <div className="text-xs text-right opacity-50"><p>Designed for Brinno TLC Series</p><p>Simulation V2.8 (Ultimate Stable Edition)</p></div>
+                <footer className="w-full max-w-6xl mt-10 border-t border-neutral-700 pt-6 text-neutral-500 text-base flex flex-col md:flex-row justify-between items-start gap-4 pb-12">
+                    <div className="max-w-2xl">
+                        <h3 className="text-neutral-300 font-bold mb-3 flex items-center gap-2"><IconInfo className="w-6 h-6" /> 模擬器使用指南 (真實光學版)</h3>
+                        <ul className="list-disc list-inside space-y-2">
+                            <li><strong>動態幾何圖</strong>：左側剖面圖的視角錐體會隨「焦段」與「距離」精準運算，真實反映幾何交集。</li>
+                            <li><strong>真實光學透視</strong>：觀景窗畫面已導入 `Rectilinear Projection` 引擎，精準模擬超廣角與變焦的真實透視縮放比例。</li>
+                            <li><strong>建築生長模擬</strong>：拉動藍色「施工進度」滑桿，模擬未來大樓蓋起時，確認是否會超出鏡頭邊界。</li>
+                        </ul>
+                    </div>
+                    <div className="text-right opacity-50"><p>Designed for Brinno TLC Series</p><p>Simulation V4.5 (1.5x UI + Rectilinear Optics)</p></div>
                 </footer>
                 </div>
             );
